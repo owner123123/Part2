@@ -14,6 +14,9 @@ namespace Pong
     public partial class Form1 : Form
     {
         //Игровые объекты
+        bool goUp, goDown; // Логические переменные для плавного управления
+        int paddleSpeed = 8; // Скорость игрока
+        Random rnd = new Random(); // Общий объект класса рандом для создания случайных чисел
         int leftPaddleY = 200; // Левая ракетка
         int rightPaddleY = 200; // Правая ракетка
         int ballX = 400; // Мяч x
@@ -43,6 +46,7 @@ namespace Pong
             timer.Interval = 16; // Устанавливаем значение 16 для 60 кадров в секунду
             timer.Tick += Timer_Tick; // Запускаем обновление игры для каждого кадра 
             timer.Start(); // Запускаем таймер
+            this.KeyUp += Form1_KeyUp;
             
            
         }
@@ -51,6 +55,9 @@ namespace Pong
         {
             if (gameRuning)
             {
+                // дополнение главного перемещения на основе нажатых елавишь
+                if (goUp && leftPaddleY > 0) leftPaddleY -= paddleSpeed; // Плавное перемещение вверх
+                if(goDown&&leftPaddleY<this.Size.Height-100)leftPaddleY+= paddleSpeed; // Плавное перемещение вниз
                 // двигаем мяч
                 ballX += ballSpeedX;
                 ballY += ballSpeedY;
@@ -60,16 +67,26 @@ namespace Pong
                     ballSpeedY = -ballSpeedY; // отскок от верха и низа
                 }
                 // отскок от левой ракетки
-                if (ballX<=50&&ballX>=30&&ballY>=leftPaddleY&&ballY<=leftPaddleY+100)
+                if (ballX<=45&&ballX>=30&&ballY>=leftPaddleY&&ballY<=leftPaddleY+100)
                 {
-                    ballSpeedX = -ballSpeedX;
-                    ballX = 50;// Не даем мячу пройти сквозь границу ракетки(прямоугольника)
+                    ballSpeedX=Math.Abs(ballSpeedX)+1; // Гарантируем движение вправо
+                    if (Math.Abs(ballSpeedX)<15)
+                    {
+                        ballSpeedY += (ballSpeedY > 0) ? 1 : -1;
+                    }
+                    ballSpeedY += (ballSpeedY > 0) ? 1 : -1;
+                    ballX = 46;// Не даем мячу пройти сквозь границу ракетки(прямоугольника)
                 }
                 // Отскок от правой ракетки
-                if (ballX >= this.ClientSize.Width - 70 && ballX <= this.ClientSize.Width - 50 && ballY >= rightPaddleY && ballY <= rightPaddleY + 100)
+                if (ballX >= this.ClientSize.Width - 60 && ballX <= this.ClientSize.Width - 45 && ballY >= rightPaddleY && ballY <= rightPaddleY + 100)
                 {
-                    ballSpeedX =- ballSpeedX;
-                    ballX=this.ClientSize.Width - 70;
+                    ballSpeedX =-Math.Abs(ballSpeedX)+1; // Гарантируем движение вправо
+                    if (Math.Abs(ballSpeedX) < 15)
+                    {
+                        ballSpeedY += (ballSpeedY > 0) ? 1 : -1;
+                    }
+                    ballSpeedY += (ballSpeedY > 0) ? 1 : -1;
+                    ballX =this.ClientSize.Width - 61;
                 }
                 // Гол слева
                 if(ballX<=0)
@@ -134,24 +151,23 @@ namespace Pong
         // Управление клавиатурой
         private void Form1_KeyDown(object sender, KeyEventArgs e)
         {
-            // Левая ракетка w ввурх s вниз
-            if(e.KeyCode == Keys.W)
+            //Мы не двигаем ракетку здесь а просто включаем флаг движения
+            if (e.KeyCode == Keys.W) goUp = true; // Пока нажата W ракетка двигается вверх
+            if(e.KeyCode == Keys.S) goDown = true; // Пока нажата клавиша S двигается вниз
+            if (e.KeyCode == Keys.R && !gameRuning) // Когда нажата клавиша R происходит перезагрузка игры
             {
-                leftPaddleY -= 20; // Если нажата W то вверх на 20 пикселей
-            }
-            if (e.KeyCode == Keys.S)
-            {
-                leftPaddleY += 20; // Если нажата S то вниз на 20 пикселей
-            }
-            if(e.KeyCode == Keys.R) // Перезапускаем игру при нажатии R
-            {
-                leftscore = 0;
-                rightscore = 0;
-                gameRuning = true;
-                ResetBall();
+                leftscore = 0;rightscore = 0; // Обнуляется счет
+                gameRuning = true; // Флаг запуска игры активирован
+                ResetBall(); 
                 timer.Start();
-                // перезапускаем счет и игру
-            }    
+            }
+        }
+        //Функция для проверки отжата ли клавиша
+        private void Form1_KeyUp(object sender, KeyEventArgs e)
+        {
+            // Когда клавиша отпущена, ракетка перестает двигаться
+            if (e.KeyCode == Keys.W) goUp = false;
+            if (e.KeyCode == Keys.S) goDown = false;
         }
     }
 }
